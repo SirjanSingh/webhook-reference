@@ -1,0 +1,35 @@
+[project]
+name = "order-webhooks"
+version = "0.3.0"
+description = "Receives signed order webhooks from shops, stores each order once and serves it back."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "starlette>=1.11,<1.12",
+  "uvicorn>=0.58,<0.59",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2,<9.3",
+  "httpx2>=2.18,<2.19",
+  "ruff>=0.14",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/order_webhooks"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
