@@ -14,6 +14,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from .ratelimit import RateLimiter
 from .settings import Settings
 from .signature import is_genuine, is_recent
 from .store import OrderStore
@@ -71,6 +72,11 @@ async def receive_order(request: Request) -> Response:
     if secret is None or not recent or not genuine:
         return problem(401, "not_genuine", "Check the sender name, the timestamp and the signature.")
 
+    # Only genuine deliveries count, so nobody can use up another sender's limit by writing its name.
+    if wait := request.app.state.limiter.wait(sender, now):
+        detail = f"Send this delivery again in {wait} seconds or later."
+        return problem(429, "rate_limited", detail, headers={"Retry-After": str(wait)})
+
     if not delivery_id:
         return problem(400, "no_delivery_id", "Send a unique X-Webhook-Id for each delivery.")
     if wrong := order_errors(body):
@@ -112,6 +118,7 @@ def create_app(settings: Settings, *, clock: Callable[[], float] = time.time) ->
     )
     app.state.settings = settings
     app.state.clock = clock
+    app.state.limiter = RateLimiter(settings.rate_limit_per_minute, settings.rate_limit_burst)
     return app
 
 
